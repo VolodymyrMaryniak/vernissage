@@ -52,22 +52,23 @@ VITE_DEV_PROXY_TARGET=http://localhost:5000 npm run dev
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `develop` and PRs targeting `develop`:
+`.github/workflows/ci.yml` runs only by hand (`gh workflow run ci.yml --ref <branch>`),
+and only when the user asks for it:
 a **backend** job (restore/build/test) and a **frontend** job (npm ci/lint/test/build).
-It does **not** deploy. Keep it green before merging.
+It does **not** deploy. Run the same checks locally before merging.
 
 ## Deployment (summary)
 
-Two independent Azure targets, each with its own workflow, both triggered on
-**push to `develop` or `release/*`**:
+Two independent Azure targets, each with its own workflow, both started **by hand**.
+No push or merge deploys anything:
 
 | Target | Workflow | Auth |
 | --- | --- | --- |
 | Backend API → Azure Web App `vernissage-api-dev` | `develop_vernissage-api-dev.yml` | OIDC (managed identity), deploy job scoped to GitHub environment `dev` |
 | Frontend → Azure Static Web App `vernissage-web-dev` (`blue-water-0fe1e130f.7.azurestaticapps.net`) | `azure-static-web-apps-kind-island-0c4e5b50f.yml` | Static API token (works from any branch; `kind-island` in the filename/secret name is historical) |
 
-**To deploy:** merge/push to `develop` (deploys both), or push a `release/*`
-branch. Feature branches do **not** deploy. Full details, including how to add a
+**To deploy** (only when the user asks): run both workflows with `gh workflow run <file> --ref develop`,
+or with `--ref release/<name>`. Full details, including how to add a
 new deploy branch and how the Azure OIDC trust works, are in
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
@@ -141,7 +142,7 @@ Neither the **SQL connection string** nor the **JWT signing key** is committed.
 EF Core migrations are applied automatically at startup by
 `db.Database.Migrate()` in `Program.cs` (guarded by `IsRelational()`, so the
 InMemory provider used in tests is unaffected). There is no separate migration
-step in CI/CD — pushing to a deploy branch applies pending migrations on the
+step in CI/CD — deploying the API applies pending migrations on the
 next boot. Add migrations with `dotnet ef migrations add <Name>` from
 `Vernissage.Api`. Migrations to date are additive (new tables + nullable
 columns), safe over existing data.
@@ -287,6 +288,6 @@ to render as a footer on every page.
   (and the SWA workflow) mix CRLF with some LF lines. Edit them **byte-precisely**
   (e.g. `perl -0777 -i -pe`) so unrelated lines keep their endings — a normal
   editor may rewrite every line to CRLF and produce a noisy whole-file diff.
-- Deploys go to a single shared **dev** environment, so a `release/*` push
-  overwrites what `develop` last deployed there.
+- Deploys go to a single shared **dev** environment, so deploying a `release/*`
+  branch overwrites what `develop` last deployed there.
 - `.claude/settings.local.json` is gitignored; `.claude/launch.json` is committed.

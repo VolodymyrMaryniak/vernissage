@@ -4,10 +4,6 @@
 name: Build and deploy ASP.Net Core app to Azure Web App - vernissage-api-dev
 
 on:
-  push:
-    branches:
-      - develop
-      - release/*
   workflow_dispatch:
 
 jobs:

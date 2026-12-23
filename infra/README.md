@@ -66,7 +66,7 @@ copies of those secrets if any exist (they shadow repo-level ones).
 Finally it prints a drift report: whether `frontend/vernissage.web/.env.production`,
 `vite.config.ts` (dev-proxy fallback), and the CORS origin in
 `backend/Vernissage.Api/Program.cs` still match the deployed hostnames. The script never
-edits repo files — patch, commit, and merge to `develop` to redeploy the apps.
+edits repo files — patch, commit, merge to `develop`, then start both deploy workflows by hand.
 
 ## Re-creating from scratch (teardown runbook)
 
@@ -79,7 +79,7 @@ edits repo files — patch, commit, and merge to `develop` to redeploy the apps.
    `vernissage-sql-server-dev`) can take a few minutes to free up after deletion — if the
    deployment reports a name conflict, wait and re-run.
 4. **Patch repo** per the drift report (hostnames change when resources are re-created),
-   update docs, merge to `develop` → both deploy workflows run → apps are live. EF migrations
+   update docs, merge to `develop`, start both deploy workflows by hand → apps are live. EF migrations
    recreate the DB schema on the API's first boot.
 5. **Verify**: workflows green; `GET https://<api>/api/version` → 200; register/login on the
    SWA works without CORS errors; `az sql db show … --query "{f:useFreeLimit, b:freeLimitExhaustionBehavior}"`
