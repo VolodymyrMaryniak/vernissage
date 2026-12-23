@@ -13,16 +13,24 @@ There are **three** workflows in `.github/workflows/`:
 | `azure-static-web-apps-kind-island-0c4e5b50f.yml` | Build + deploy the **frontend** to Azure Static Web Apps | Yes |
 
 The two deploy pipelines are independent (different Azure services, different
-auth) and both trigger on **push to `develop` or `release/*`**.
+auth). All three workflows run **only by hand**; no push, PR or merge starts them.
 
 ## How to deploy
 
-- **Deploy everything:** land changes on `develop` (normally by merging a PR).
-- **Deploy a release:** push a `release/*` branch (e.g. `release/1.2.0`).
-- **Feature branches do not deploy.** They only run `ci.yml` via their PR.
+- **Deploy everything:** land changes on `develop`, then start both deploy workflows:
 
-Both deploy targets point at the shared **dev** environment, so a `release/*`
-push overwrites whatever `develop` last shipped there.
+  ```bash
+  gh workflow run develop_vernissage-api-dev.yml --ref develop
+  gh workflow run azure-static-web-apps-kind-island-0c4e5b50f.yml --ref develop
+  ```
+
+- **Deploy a release:** the same with `--ref release/<name>`.
+- **Run the checks on a branch:** `gh workflow run ci.yml --ref <branch>`.
+- Don't deploy a feature branch: the `dev` environment rejects the API, but the
+  frontend workflow would go through.
+
+Both deploy targets point at the shared **dev** environment, so deploying a
+`release/*` branch overwrites whatever `develop` last shipped there.
 
 ## Infrastructure (Bicep)
 
@@ -113,10 +121,10 @@ Which branches may use the environment is controlled in
 
 ### Adding a new deploy branch
 
-1. Add the branch/pattern to `on.push.branches` in **both** deploy workflows.
-2. Add it to the `dev` environment's **Deployment branches** rules in GitHub.
+1. Add the branch/pattern to the `dev` environment's **Deployment branches** rules in GitHub.
    The existing environment-scoped FIC already covers it for the API — no Azure
    change needed.
+2. Start both deploy workflows with `--ref <branch>`.
 
 ### Troubleshooting
 
@@ -141,8 +149,7 @@ and uploads it to the Static Web App.
   nickname in the workflow filename and secret name is historical (a previous SWA
   resource); renaming either would break nothing but isn't worth the churn — the
   secret name is just an identifier and its **value** holds the current SWA's token.
-- **PR previews:** on pull requests it creates a temporary preview environment;
-  `close_pull_request_job` tears it down when the PR closes.
+- **No PR previews:** the workflow runs only by hand.
 - Passes `env: VITE_APP_BRANCH: ${{ github.ref_name }}` so the version footer can
   show which branch the bundle was built from.
 

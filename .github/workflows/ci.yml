@@ -1,12 +1,8 @@
 name: CI
 
+# Runs only by hand: `gh workflow run ci.yml --ref <branch>`.
 on:
-  push:
-    branches:
-      - develop
-  pull_request:
-    branches:
-      - develop
+  workflow_dispatch:
 
 jobs:
   backend:

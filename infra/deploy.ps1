@@ -227,4 +227,4 @@ foreach ($check in $checks) {
     }
 }
 Write-Host ''
-Write-Host 'Done. If any file needs patching, update it and merge to develop to redeploy the apps.'
+Write-Host 'Done. If any file needs patching, update it, merge to develop and start both deploy workflows by hand.'
